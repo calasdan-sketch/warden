@@ -106,17 +106,29 @@ func (m *Manager) killPGID(pgid int, grace time.Duration) string {
 	return "SIGKILL delivered; process group still present (possible zombie/D-state)"
 }
 
+// waitPGIDExit polls until the process group has no RUNNING members left,
+// or timeout elapses.
+//
+// It deliberately does not treat kill(-pgid, 0) == nil as "still alive":
+// see collect.PgidHasRunningMember for why a lingering zombie grandchild
+// (an expected outcome of wrapping a non-trivial shell command when warden
+// itself runs as a container's PID 1 with no init/subreaper — warden's own
+// primary deployment shape) must not be mistaken for a process that is
+// still actually running. Without this, a kill of such a run would spin
+// for the full grace+SIGKILL timeout and then falsely report the process
+// group as still present — found by stress-testing the kill paths under a
+// container runtime with no init process.
 func waitPGIDExit(pgid int, timeout time.Duration) bool {
 	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		err := syscall.Kill(-pgid, 0)
-		if err == syscall.ESRCH {
-			return true // no such process group: dead
+	for {
+		if !collect.PgidHasRunningMember(pgid) {
+			return true
 		}
-		// EPERM (or nil) means the group exists — keep waiting.
+		if !time.Now().Before(deadline) {
+			return false
+		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	return false
 }
 
 // QuarantineAgent kills the agent's live runs and refuses new runs for ttl

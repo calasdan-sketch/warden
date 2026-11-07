@@ -1,7 +1,6 @@
 package collect
 
 import (
-	"syscall"
 	"testing"
 	"time"
 
@@ -124,9 +123,16 @@ func TestWrapKillLive(t *testing.T) {
 	if got.KilledBy == nil || *got.KilledBy != "tester" {
 		t.Errorf("killed_by not preserved: %+v", got.KilledBy)
 	}
-	// The process tree is actually dead.
+	// The process tree is actually dead. PgidHasRunningMember, not a bare
+	// kill(-pgid, 0) == nil check, because the latter can't distinguish a
+	// genuinely live process from a lingering zombie grandchild — see its
+	// doc comment for why that's an expected outcome here (the shell
+	// wrapping "sleep 30" can leave an orphaned child that nothing ever
+	// reaps when, as in this test under `docker run golang go test ./...`,
+	// warden's own process is itself a container's PID 1 with no
+	// init/subreaper).
 	time.Sleep(200 * time.Millisecond)
-	if err := syscall.Kill(-pf.PGID, 0); err == nil {
+	if PgidHasRunningMember(pf.PGID) {
 		t.Error("process group should be dead after kill")
 	}
 	// Receipt sealed even on kill, and verifiable.

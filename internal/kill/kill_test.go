@@ -2,7 +2,6 @@ package kill
 
 import (
 	"path/filepath"
-	"syscall"
 	"testing"
 	"time"
 
@@ -60,7 +59,13 @@ func startSleeper(t *testing.T, col *collect.Collector, agent, fleet string) *co
 	return r
 }
 
-func pgidAlive(pgid int) bool { return syscall.Kill(-pgid, 0) == nil }
+// pgidAlive reports whether pgid still has a RUNNING member, not merely
+// whether the kernel still has a record of the group at all — see
+// collect.PgidHasRunningMember for why a bare kill(-pgid, 0) == nil check
+// is too coarse under a container runtime with no init/subreaper (warden's
+// own primary deployment shape), which is exactly what this test runs
+// under via `docker run golang go test ./...`.
+func pgidAlive(pgid int) bool { return collect.PgidHasRunningMember(pgid) }
 
 func TestKillRunLive(t *testing.T) {
 	mgr, col, st, dir := testManager(t)
