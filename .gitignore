@@ -1,0 +1,6 @@
+# Cross-compiled build artifacts (rebuild via Docker; see npm/README.md)
+/dist/
+
+# Prebuilt binaries bundled into platform npm packages — too large for git,
+# rebuilt from source and copied in at publish time
+npm/warden-*/bin/warden
