@@ -220,6 +220,15 @@ func (e *Evaluator) evalTool(sp *model.Span, ver string) Result {
 			}
 		}
 	}
+	// 3b. Wildcards/braces that can reach credentials, and writes to shell
+	// startup or SSH login files (same setting as credential-adjacent files).
+	if shellTools[tool] {
+		if reason := pathRisk(shellCommand(sp)); reason != "" {
+			if r, hit := e.fileDecision(reason, ver); hit {
+				return r
+			}
+		}
+	}
 	// 4. Explicit approval gating beats the shell allowlist (explicit > default).
 	if e.policy.approvalToolsSet[tool] {
 		return Result{Decision: RequireApproval,
@@ -228,9 +237,29 @@ func (e *Evaluator) evalTool(sp *model.Span, ver string) Result {
 	}
 	// 5. Shell/exec: the dangerous one - deny by default against the allowlist.
 	if shellTools[tool] {
-		return e.evalShellAllow(sp, ver)
+		r := e.evalShellAllow(sp, ver)
+		if r.Decision == Allow {
+			// Allowed by the allowlist (or default allow), but flagged
+			// constructs still need a human.
+			if reason := flaggedRisk(shellCommand(sp)); reason != "" {
+				return Result{Decision: RequireApproval, Reason: reason + ": requires human approval", Version: ver}
+			}
+		}
+		return r
 	}
 	return Result{Decision: Allow, Version: ver}
+}
+
+// fileDecision turns a path finding into a decision using files.credential_adjacent.
+// hit is false when the setting is "allow".
+func (e *Evaluator) fileDecision(reason, ver string) (Result, bool) {
+	switch e.policy.Files.CredentialAdjacent {
+	case "allow":
+		return Result{}, false
+	case "deny":
+		return Result{Decision: Deny, Reason: reason + ": denied by policy", Version: ver}, true
+	}
+	return Result{Decision: RequireApproval, Reason: reason + ": requires human approval", Version: ver}, true
 }
 
 // shellCommand returns the command text a shell span carries.
@@ -368,6 +397,12 @@ func (e *Evaluator) evalEgress(sp *model.Span, ver string) Result {
 }
 
 func (e *Evaluator) evalFile(sp *model.Span, ver string) Result {
+	// Writing a shell startup file or authorized_keys (any op but a plain read).
+	if sp.Op != "read" && IsStartupFile(sp.Path) {
+		if r, hit := e.fileDecision(fmt.Sprintf("%s of shell startup or SSH login file %q", opName(sp.Op), sp.Path), ver); hit {
+			return r
+		}
+	}
 	if !redact.IsCredentialAdjacentPath(sp.Path) {
 		return Result{Decision: Allow, Version: ver}
 	}
@@ -383,6 +418,13 @@ func (e *Evaluator) evalFile(sp *model.Span, ver string) Result {
 			Reason:  fmt.Sprintf("credential-adjacent file %q requires human approval", sp.Path),
 			Version: ver}
 	}
+}
+
+func opName(op string) string {
+	if op == "" {
+		return "write"
+	}
+	return op
 }
 
 func truncate(s string, n int) string {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3 - 2026-11-27
+
+Shell-policy gaps closed (still pattern matching, not a sandbox; the README lists what remains bypassable):
+
+- Wildcards and braces: `{a,b}` is expanded and a wildcard that could match a credential file (`cat .e*`, `cat .*`, `cat ~/.ssh/id_*`, `cat /etc/sh*`) is held for approval (or denied with `files.credential_adjacent: deny`). Words are also split at `<`, `>` and `=` (`cat<.envrc`, `--file=.envrc`).
+- Variable expansion (`$NAME`, `${...}`) and `$'...'` quoting are refused like `$(...)` already was, because the command cannot be resolved statically. Only under `shell.default: deny`.
+- `/etc/shadow`, `/etc/gshadow`, `/etc/sudoers`, `/etc/sudoers.d/*`, `id_dsa*` and `ssh_host_*_key` are credential-adjacent.
+- Writes to `~/.bashrc`, `.profile`, `.zshrc` and the other shell startup files, `/etc/profile`, and `authorized_keys` need approval: shell redirects, `tee`, `cp`, `sed -i` and the like, and now the Claude Write/Edit tools (the hook used to report every file tool as a read).
+- `git push --force`, `-f`, `--force-with-lease`, `--force-if-includes`, `+branch`, `--mirror`, and `git -c ...` need approval.
+- Inline interpreter code (`node -e/-p`, `python -c`, `perl -e`, `ruby -e`, `php -r`, `bash/sh/zsh -c`, `eval`) needs approval even when the interpreter is allowlisted. A binary that is not allowlisted is still a plain deny.
+- Kept: the launcher execute-bit fix; platform tarballs repacked with the binary at 0755.
+
 ## 0.1.2 - 2026-11-27
 
 - Docs: branded README with a real demo transcript, limits up front, READMEs for the npm packages, and a LICENSE file.

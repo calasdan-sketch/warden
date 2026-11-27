@@ -19,4 +19,4 @@ echo '{"tool_name":"Bash","tool_input":{"command":"ls && terraform apply"}}' | w
 
 Limits: Bash commands are split on `; & && | ||` and newlines and every segment's binary must be allowlisted;
 `$(...)`, backticks, `<(...)` and unterminated quotes are refused because they cannot be verified. This is still
-a policy check, not a sandbox: an allowlisted interpreter (`python3`, `node`) can run anything.
+a policy check, not a sandbox. Since 0.1.3 the hook also asks you before: a Write/Edit to a shell startup file or `authorized_keys`, a wildcard that could reach a credential file, `git push --force` and friends, and inline interpreter code (`node -e`, `python -c`, `bash -c`, ...). Encoded payloads and scripts written then run still get through; see the README Limits.

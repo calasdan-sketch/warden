@@ -3,13 +3,14 @@ package policy
 import (
 	"errors"
 	"strings"
+	"unicode"
 )
 
 // splitShell splits a shell command line into simple-command segments on the
 // unquoted operators ; & && | || and newline. It is quote-aware (single,
 // double, backslash). It returns an error, so the caller fails closed, when
 // the line contains something it cannot verify: an unterminated quote, a
-// command substitution ($( or backtick, even inside double quotes) or a
+// variable expansion ($NAME, ${...}, $'...'), a command substitution ($( or backtick, even inside double quotes) or a
 // process substitution (<( or >().
 func splitShell(cmd string) ([]string, error) {
 	var segs []string
@@ -48,6 +49,9 @@ func splitShell(cmd string) ([]string, error) {
 					cur.WriteRune(rs[i])
 					continue
 				}
+				if d == '$' && i+1 < len(rs) && (rs[i+1] == '{' || rs[i+1] == '_' || unicode.IsLetter(rs[i+1])) {
+					return nil, errors.New("variable expansion")
+				}
 				if d == '`' || (d == '$' && i+1 < len(rs) && rs[i+1] == '(') {
 					return nil, errors.New("command substitution")
 				}
@@ -65,6 +69,9 @@ func splitShell(cmd string) ([]string, error) {
 		case '$', '<', '>':
 			if i+1 < len(rs) && rs[i+1] == '(' && (c == '$' || c == '<' || c == '>') {
 				return nil, errors.New("command or process substitution")
+			}
+			if c == '$' && i+1 < len(rs) && (rs[i+1] == '{' || rs[i+1] == '_' || rs[i+1] == '\'' || rs[i+1] == '"' || unicode.IsLetter(rs[i+1])) {
+				return nil, errors.New("variable expansion or $'...' quoting")
 			}
 			cur.WriteRune(c)
 		case ';', '&', '|', '\n', '\r':

@@ -52,6 +52,9 @@ func (a *app) claudeHook() int {
 		sp.ArgsSummary, _ = redact.RedactString(in.ToolInput.Command)
 	case "Read", "Write", "Edit", "MultiEdit", "NotebookEdit":
 		sp.Kind, sp.Path, sp.Op = model.SpanFileOp, in.ToolInput.FilePath, "read"
+		if in.ToolName != "Read" {
+			sp.Op = "write" // Write/Edit/MultiEdit/NotebookEdit change the file
+		}
 	case "WebFetch":
 		u, perr := url.Parse(in.ToolInput.URL)
 		if perr != nil || u.Hostname() == "" {

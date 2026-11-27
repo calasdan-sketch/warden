@@ -28,7 +28,7 @@ import (
 	"warden/internal/store"
 )
 
-const version = "0.1.2"
+const version = "0.1.3"
 
 // app holds the wired dependencies for CLI commands.
 type app struct {

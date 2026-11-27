@@ -131,7 +131,7 @@ func credentialAdjacent(path string) bool {
 	base := strings.ToLower(filepath.Base(path))
 	patterns := []string{
 		"*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore",
-		".env*", "*.env", "id_rsa*", "id_ed25519*", "id_ecdsa*",
+		".env*", "*.env", "id_rsa*", "id_ed25519*", "id_ecdsa*", "id_dsa*", "ssh_host_*_key",
 		"*credentials*", ".npmrc", ".pypirc", ".netrc", ".pgpass", ".htpasswd",
 		"kubeconfig", "config.json",
 	}
@@ -146,6 +146,12 @@ func credentialAdjacent(path string) bool {
 	}
 	// dotfiles in home-ish credential dirs
 	lower := strings.ToLower(path)
+	// System files that hold password hashes or privilege rules.
+	slashed := "/" + strings.TrimLeft(strings.ReplaceAll(lower, `\`, "/"), "/")
+	if strings.HasSuffix(slashed, "/etc/shadow") || strings.HasSuffix(slashed, "/etc/gshadow") ||
+		strings.HasSuffix(slashed, "/etc/sudoers") || strings.Contains(slashed, "/etc/sudoers.d/") {
+		return true
+	}
 	for _, d := range []string{".aws/", ".ssh/", ".gnupg/", ".docker/"} {
 		if strings.Contains(lower, d) {
 			return true
