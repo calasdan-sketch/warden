@@ -65,7 +65,8 @@ type RunOptions struct {
 	Operator    string
 	Model       string
 	Provider    string
-	Command     string
+	Command     string   // text shown in the receipt and checked by policy
+	Args        []string // when len > 1 the child is exec'd directly (no shell), keeping quoted args intact
 	ParentRunID *string
 }
 

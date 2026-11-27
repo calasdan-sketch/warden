@@ -54,5 +54,5 @@ an x64 Linux or Windows host without emulation).
 
 Local package tree is complete and the dispatcher path is verified on
 linux-x64. NOT yet published — nothing goes to the npm registry without
-explicit sign-off. Version is currently 0.1.0 across all five packages;
+explicit sign-off. Version is currently 0.1.1 across all five packages;
 bump together when publishing.

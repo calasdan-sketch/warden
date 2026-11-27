@@ -144,7 +144,7 @@ func TestLoadOrCreate(t *testing.T) {
 
 func TestKeyIDStable(t *testing.T) {
 	s, _ := Generate()
-	if s.KeyID() != s.KeyID() {
+	if a, b := s.KeyID(), s.KeyID(); a != b {
 		t.Error("KeyID not stable")
 	}
 	if len(s.KeyID()) != 16 {

@@ -54,15 +54,6 @@ func mkSpan(t *testing.T, st *store.Store, run *model.Run, kind model.SpanKind, 
 	}
 }
 
-func activeRules(t *testing.T, st *store.Store) map[string]bool {
-	t.Helper()
-	fps, err := st.ActiveAlertFingerprints()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return fps
-}
-
 func TestSpendVelocity(t *testing.T) {
 	e, st := testEngine(t)
 	agent := "spender"

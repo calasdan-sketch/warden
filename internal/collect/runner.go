@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -85,10 +86,17 @@ func (c *Collector) NewRunner(opts RunOptions) (*Runner, error) {
 		if sealErr != nil {
 			return nil, sealErr
 		}
-		return nil, fmt.Errorf("refused by policy: %s", res.Reason)
+		hint := ""
+		if strings.Contains(res.Reason, "not allowlisted") {
+			hint = fmt.Sprintf(" (to allow it, add the command to shell.allow in %s)", filepath.Join(c.dataDir, "policy.yaml"))
+		}
+		return nil, fmt.Errorf("refused by policy: %s%s", res.Reason, hint)
 	}
 
 	cmd := exec.Command("sh", "-c", opts.Command)
+	if len(opts.Args) > 1 {
+		cmd = exec.Command(opts.Args[0], opts.Args[1:]...)
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
@@ -309,4 +317,18 @@ func ReadPidFile(dataDir, runID string) (*PidFile, error) {
 		return nil, err
 	}
 	return &pf, nil
+}
+
+// QuoteArgs renders argv as a POSIX shell line (single-quoting anything that
+// is not plainly safe), so policy and the receipt see exactly what runs.
+func QuoteArgs(args []string) string {
+	out := make([]string, len(args))
+	for i, a := range args {
+		if a != "" && strings.Trim(a, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-") == "" {
+			out[i] = a
+			continue
+		}
+		out[i] = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
+	}
+	return strings.Join(out, " ")
 }

@@ -111,7 +111,16 @@ func (a *app) cmdGate(args []string) int {
 	await := fs.Bool("await", false, "block until a human approves/denies")
 	timeout := fs.Duration("timeout", 10*time.Minute, "max wait for approval")
 	shell := fs.Bool("shell", false, "evaluate as a shell command even if --tool is not a known shell tool name")
+	claudeHook := fs.Bool("claude-hook", false, "read a Claude Code PreToolUse JSON payload on stdin; exit 2 blocks (see docs/hooks.md)")
 	if !parseArgs(fs, args) {
+		return 2
+	}
+	if *claudeHook {
+		return a.claudeHook()
+	}
+	// Fail closed: a hook that forgot --tool must not get "allow".
+	if *tool == "" && *host == "" && *path == "" && !*shell {
+		fmt.Fprintln(os.Stderr, "gate: nothing to check; give --tool (with --args), --shell, --host or --path")
 		return 2
 	}
 

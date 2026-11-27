@@ -74,7 +74,11 @@ function main() {
     process.stderr.write(`failed to run warden binary at ${binPath}: ${result.error.message}\n`);
     process.exit(1);
   }
-  process.exit(result.status === null ? 1 : result.status);
+  if (result.status === null) {
+    const sigs = require('os').constants.signals;
+    process.exit(128 + (sigs[result.signal] || 1));
+  }
+  process.exit(result.status);
 }
 
 main();

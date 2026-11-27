@@ -1,10 +1,11 @@
 package main
 
 import (
+	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -42,7 +43,12 @@ func (a *app) cmdWrap(args []string) int {
 			break
 		}
 	}
-	_ = fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
 	if cmdArgs == nil {
 		cmdArgs = fs.Args()
 	}
@@ -50,7 +56,10 @@ func (a *app) cmdWrap(args []string) int {
 		fmt.Fprintln(os.Stderr, "wrap: no command given")
 		return 2
 	}
-	command := strings.Join(cmdArgs, " ")
+	command := cmdArgs[0] // a single string is a shell line (sh -c)
+	if len(cmdArgs) > 1 {
+		command = collect.QuoteArgs(cmdArgs)
+	}
 	if *agent == "" {
 		*agent = "cmd:" + cmdArgs[0]
 	}
@@ -60,7 +69,7 @@ func (a *app) cmdWrap(args []string) int {
 
 	r, err := a.col.NewRunner(collect.RunOptions{
 		AgentID: *agent, FleetID: *fleet, Operator: *operator,
-		Model: *model, Command: command,
+		Model: *model, Command: command, Args: cmdArgs,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "wrap:", err)

@@ -258,15 +258,38 @@ func (e *Evaluator) evalShellAllow(sp *model.Span, ver string) Result {
 	if e.policy.Shell.Default == "allow" {
 		return Result{Decision: Allow, Version: ver}
 	}
-	bin := shellBinary(cmd)
-	for _, a := range e.policy.Shell.Allow {
-		if bin == a {
-			return Result{Decision: Allow, Version: ver}
+	segs, err := splitShell(cmd)
+	if err != nil {
+		return Result{Decision: Deny,
+			Reason:  fmt.Sprintf("shell command %q cannot be verified (%s); policy default is deny", truncate(cmd, 80), err),
+			Version: ver}
+	}
+	checked := 0
+	for _, seg := range segs {
+		if strings.TrimSpace(seg) == "" {
+			continue
+		}
+		checked++
+		bin := shellBinary(seg)
+		if !e.binAllowed(bin) {
+			return Result{Decision: Deny,
+				Reason:  fmt.Sprintf("shell command %q not allowlisted (binary %q; policy default is deny)", truncate(cmd, 80), bin),
+				Version: ver}
 		}
 	}
-	return Result{Decision: Deny,
-		Reason:  fmt.Sprintf("shell command %q not allowlisted (binary %q; policy default is deny)", truncate(cmd, 80), bin),
-		Version: ver}
+	if checked == 0 {
+		return Result{Decision: Deny, Reason: "empty shell command; policy default is deny", Version: ver}
+	}
+	return Result{Decision: Allow, Version: ver}
+}
+
+func (e *Evaluator) binAllowed(bin string) bool {
+	for _, a := range e.policy.Shell.Allow {
+		if bin != "" && bin == a {
+			return true
+		}
+	}
+	return false
 }
 
 // credentialPathInCommand scans a shell command for tokens that look like

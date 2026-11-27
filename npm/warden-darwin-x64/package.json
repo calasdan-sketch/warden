@@ -1,6 +1,6 @@
 {
   "name": "@decnutz/warden-darwin-x64",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "warden prebuilt binary for darwin-x64 (Intel Mac). Installed automatically as an optionalDependency of @decnutz/warden - you shouldn't need to install this directly.",
   "license": "MIT",
   "repository": {

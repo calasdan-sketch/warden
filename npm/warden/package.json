@@ -1,6 +1,6 @@
 {
   "name": "@decnutz/warden",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Enterprise agent flight recorder: harness-agnostic runtime supervisor for AI agent fleets. Wraps any agent command, audits every tool call and span, gates against policy, seals signed receipts, and gives you a one-tap kill switch and a live fleet dashboard. No Go toolchain needed - this installs the right prebuilt binary for your platform.",
   "keywords": [
     "ai-agents",
@@ -15,7 +15,7 @@
     "agent-fleet"
   ],
   "license": "MIT",
-  "author": "decnutz <dan@calasautomations.com>",
+  "author": "Calas Automations <calasdan-sketch@users.noreply.github.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/calasdan-sketch/warden.git"
@@ -38,9 +38,9 @@
     "node": ">=14"
   },
   "optionalDependencies": {
-    "@decnutz/warden-linux-x64": "0.1.0",
-    "@decnutz/warden-linux-arm64": "0.1.0",
-    "@decnutz/warden-darwin-x64": "0.1.0",
-    "@decnutz/warden-darwin-arm64": "0.1.0"
+    "@decnutz/warden-linux-x64": "0.1.1",
+    "@decnutz/warden-linux-arm64": "0.1.1",
+    "@decnutz/warden-darwin-x64": "0.1.1",
+    "@decnutz/warden-darwin-arm64": "0.1.1"
   }
 }

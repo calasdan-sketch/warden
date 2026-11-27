@@ -1,6 +1,6 @@
 {
   "name": "@decnutz/warden-linux-x64",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "warden prebuilt binary for linux-x64. Installed automatically as an optionalDependency of @decnutz/warden - you shouldn't need to install this directly.",
   "license": "MIT",
   "repository": {

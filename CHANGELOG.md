@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.1 - 2026-11-27
+
+- Fixed: the shell allowlist now checks every command in a chain (`a && b`, pipes, `;`), not only the first word. Command substitution (`$(...)`, backticks, `<(...)`) and unbalanced quotes are refused because they cannot be verified.
+- Fixed: `wrap` keeps quoted arguments intact, so `wrap python3 -c "..."` runs as typed.
+- Fixed: `gate` with no `--tool` now refuses (exit 2) instead of allowing.
+- Fixed: `dashboard` refuses to listen on 0.0.0.0 without access tokens.
+- New: `gate --claude-hook` is a Claude Code PreToolUse hook (exit 2 blocks the tool). Setup is in docs/hooks.md.
+- Refusal messages now say which policy.yaml to edit.
+- New: `make release` builds Linux and macOS binaries for the npm packages. Tests: 119 pass on Linux. Windows is still not supported.
+- Known limit: allowlisted interpreters (python3 -c, node -e) can still run anything. Do not rely on the allowlist as a sandbox.

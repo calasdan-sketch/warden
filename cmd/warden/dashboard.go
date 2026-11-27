@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"time"
@@ -30,10 +31,14 @@ func (a *app) cmdDashboard(args []string) int {
 	defer close(stop)
 	go srv.StartTicker(stop)
 
+	if len(tokens) == 0 && !isLoopbackAddr(*listen) {
+		fmt.Fprintf(os.Stderr, "dashboard: refusing to listen on %s without auth: that would expose the kill switch to your network.\n  Set WARDEN_TOKENS=secret=admin, or bind 127.0.0.1.\n", *listen)
+		return 1
+	}
 	url := "http://" + *listen
 	fmt.Printf("warden fleet command: %s\n", url)
 	if len(tokens) == 0 {
-		fmt.Println("auth: none (localhost only — set WARDEN_TOKENS=secret=role to require tokens)")
+		fmt.Println("auth: none (loopback only; set WARDEN_TOKENS=secret=role to require tokens)")
 	} else {
 		fmt.Printf("auth: %d token(s) required\n", len(tokens))
 	}
@@ -44,4 +49,18 @@ func (a *app) cmdDashboard(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// isLoopbackAddr reports whether a listen address binds only to loopback.
+// An empty host (":8420") or an unspecified IP (0.0.0.0, ::) is not loopback.
+func isLoopbackAddr(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

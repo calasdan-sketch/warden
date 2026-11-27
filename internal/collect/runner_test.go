@@ -1,6 +1,9 @@
 package collect
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -179,7 +182,7 @@ func TestShutdownIdempotent(t *testing.T) {
 
 func TestWrapFailedCommand(t *testing.T) {
 	c, st, _ := testCollector(t, testPolicyYAML)
-	r, err := c.NewRunner(RunOptions{AgentID: "a", FleetID: "f", Command: "echo hi; exit 3"})
+	r, err := c.NewRunner(RunOptions{AgentID: "a", FleetID: "f", Command: "echo hi; sh -c 'exit 3'"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,5 +196,43 @@ func TestWrapFailedCommand(t *testing.T) {
 	got, _ := st.GetRun(r.RunID())
 	if got.Status != model.RunFailed {
 		t.Errorf("status = %s, want failed", got.Status)
+	}
+}
+
+func TestWrapArgvKeepsQuotedArgs(t *testing.T) {
+	c, _, _ := testCollector(t, testPolicyYAML)
+	out := filepath.Join(t.TempDir(), "out.txt")
+	// Equivalent of: warden wrap -- sh -c 'echo "(1)" > OUT'. Joining with spaces
+	// and re-parsing with sh -c would break on the parentheses.
+	args := []string{"sh", "-c", `echo "(1) x" > ` + out}
+	r, err := c.NewRunner(RunOptions{AgentID: "a", FleetID: "f", Command: QuoteArgs(args), Args: args})
+	if err != nil {
+		t.Fatalf("NewRunner: %v", err)
+	}
+	if err := r.Start(); err != nil {
+		t.Fatal(err)
+	}
+	r.Wait()
+	if r.ExitCode() != 0 {
+		t.Fatalf("exit = %d, want 0", r.ExitCode())
+	}
+	b, _ := os.ReadFile(out)
+	if strings.TrimSpace(string(b)) != "(1) x" {
+		t.Errorf("output = %q", b)
+	}
+}
+
+func TestQuoteArgsRoundTripsThroughPolicySplitter(t *testing.T) {
+	got := QuoteArgs([]string{"echo", "a;b", "it's"})
+	if got != `echo 'a;b' 'it'\''s'` {
+		t.Errorf("QuoteArgs = %s", got)
+	}
+}
+
+func TestWrapRefusalSaysHowToFix(t *testing.T) {
+	c, _, _ := testCollector(t, testPolicyYAML)
+	_, err := c.NewRunner(RunOptions{AgentID: "a", FleetID: "f", Command: "terraform apply"})
+	if err == nil || !strings.Contains(err.Error(), "policy.yaml") {
+		t.Errorf("refusal should point at policy.yaml, got %v", err)
 	}
 }

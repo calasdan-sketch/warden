@@ -13,6 +13,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -27,7 +28,7 @@ import (
 	"warden/internal/store"
 )
 
-const version = "0.1.0"
+const version = "0.1.1"
 
 // app holds the wired dependencies for CLI commands.
 type app struct {
@@ -206,8 +207,9 @@ func newFlagSet(name string) *flag.FlagSet {
 
 // parseArgs parses args into fs; on error it prints usage and returns false.
 func parseArgs(fs *flag.FlagSet, args []string) bool {
-	if err := fs.Parse(args); err != nil {
-		return false
+	err := fs.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		os.Exit(0) // the flag package already printed the usage; asking for help is not an error
 	}
-	return true
+	return err == nil
 }

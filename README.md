@@ -9,12 +9,31 @@ embedded dashboard.
 This is v1. The security floor is immutable: **redaction before emission,
 deny-by-default egress, hash-chained audit, never a god-key.**
 
+## Read this first (limits, up front)
+
+- **Platforms:** Linux and macOS (x64/arm64). **Windows is not supported** (kill uses POSIX process groups); use WSL2.
+- **Same-user trust:** warden and the agent run as the same OS user, so a hostile agent can read the signing key and rewrite history. `verify` detects tampering afterwards; it does not prevent it. Run the agent as a separate user or container, and keep a SIEM copy (`export`).
+- **The shell policy is a speed bump, not a sandbox.** Since this round every segment of a chained command (`; & && | ||`, newline) must be allowlisted, and `$(...)`, backticks and unterminated quotes are refused. But an allowlisted interpreter (`python3 -c ...`, `node -e ...`, `git` aliases) can still run anything. Real enforcement needs a sandbox; use `warden gate --claude-hook` for Claude Code (see docs/hooks.md).
+- **`wrap` with several arguments runs them directly (no shell)**, so `warden wrap -- python3 -c "print(1)"` works. A single quoted string is run with `sh -c`.
+- **Tests:** `go test -count=1 ./...` ran on Linux (Go 1.27.4, WSL2): 13 packages ok, 119 top-level tests pass, 0 fail; `go vet`, `gofmt -l` and `staticcheck` clean. The earlier "108/108" claim was correct for the original source (108 top-level tests). Not built or tested on macOS or Windows.
+- Default policy allows only: git, go, npm, node, python3, ls, cat, echo, mkdir, curl. Anything else is refused by `wrap` until you edit `~/.warden/policy.yaml`.
+
+## Install
+
+```bash
+npx @decnutz/warden version          # no Go needed (Linux/macOS)
+npm install -g @decnutz/warden       # or install once, then run: warden
+```
+
+(Or build from source with Go: `go build -o warden ./cmd/warden`.)
+
 ## 60-second demo
 
 ```bash
-./warden init                                    # creates ~/.warden (db, keys, policy)
-./warden wrap -- npm test                       # supervise any command; seals a receipt
-./warden dashboard                              # http://127.0.0.1:8420 — burn bar, runs, alerts
+warden init                                      # creates ~/.warden (db, keys, policy)
+warden wrap -- ls                               # supervise a command; seals a receipt
+warden verify                                   # expect: verified 1/1 receipts, chain intact
+warden dashboard                                # http://127.0.0.1:8420 — burn bar, runs, alerts
 ```
 
 ## Commands
@@ -24,10 +43,10 @@ deny-by-default egress, hash-chained audit, never a god-key.**
 | `init` | Self-heal setup: creates data dir, SQLite schema, signing key, default policy. Re-runnable. |
 | `wrap [--agent X --fleet Y] -- <cmd>` | Run `<cmd>` under supervision. Gates the command against policy first (deny → refuse, approval → wait), records a span, seals a signed receipt on completion, failure, or kill. Handles SIGINT/SIGTERM: the run is sealed even when you Ctrl-C. |
 | `span --kind …` | Emit a span from a framework hook or wrapper script (needs `WARDEN_RUN_ID` + `WARDEN_SOCK` in env — set automatically for wrapped children). Six span kinds: `llm.call`, `tool.call`, `file.op`, `net.egress`, `subagent.spawn`, `human.approval`. |
-| `gate --tool T --args "…"` | Ask the policy engine directly. Exit 0 = allow, 3 = deny, 4 = require_approval. With `--await`, blocks until a human approves or denies. |
+| `gate --tool T --args "…"` | Ask the policy engine directly (no --tool, --shell, --host or --path is an error, exit 2). `--claude-hook` reads a Claude Code PreToolUse payload. Exit 0 = allow, 3 = deny, 4 = require_approval. With `--await`, blocks until a human approves or denies. |
 | `kill --scope run|agent|fleet|tool --target X --reason "…" [--actor Y]` | Kill switch. Run: SIGTERM → 10s grace → SIGKILL, seals `killed_operator` receipt. Agent: quarantine (+ optional `--ttl`). Fleet: freeze (runs soft-stop; nothing auto-killed fleet-wide, ever). Tool: deny-list (`--fleet` scope for the list). Reason is required; every action is audit-logged. |
 | `approve --id N --decision approved|denied` / `approvals` | Decide pending human approvals; list them. |
-| `dashboard [--listen 127.0.0.1:8420] [--budget 500]` | Embedded web UI: live burn bar, run table with per-row kill, anomaly feed, approvals queue, run-detail trace waterfall with the sealed receipt. Localhost by default (no auth); with `WARDEN_TOKENS=secret=role,...` it's bearer-token RBAC: viewer < operator < admin. |
+| `dashboard [--listen 127.0.0.1:8420] [--budget 500]` | Embedded web UI: live burn bar, run table with per-row kill, anomaly feed, approvals queue, run-detail trace waterfall with the sealed receipt. Localhost by default (no auth); with `WARDEN_TOKENS=secret=role,...` it's bearer-token RBAC (a non-loopback `--listen` without tokens is refused): viewer < operator < admin. |
 | `verify [--run ID]` | Verify receipt signatures + the hash chain. |
 | `scan` | Run the 12 anomaly rules over live runs and print new alerts. |
 | `report --from shortleash|planok|mcp-jail|calas-gateway --file X [--watch]` | Ingest a sibling tool's JSONL feed (stable IDs, append-only). Costs from shortleash are treated as authoritative. |
