@@ -1,5 +1,5 @@
 <!-- Image URLs are absolute on purpose: GitHub resolves relative paths, npm does not. -->
-![warden: supervise an AI agent run and seal a signed receipt](https://raw.githubusercontent.com/calasdan-sketch/warden/main/docs/brand/warden-banner.png)
+![warden: supervise an AI agent run and seal a signed receipt](https://raw.githubusercontent.com/calasdan-sketch/warden/master/docs/brand/warden-banner.png)
 
 **Wrap any AI agent command, check its tool calls against a policy, and get a signed receipt of what it did, even if you kill it.**
 
