@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2026-11-27
 
 - Docs: branded README with a real demo transcript, limits up front, READMEs for the npm packages, and a LICENSE file.
 - `warden --help` now ends with a one-line "Start here" hint.
+- Fixed: the credential-file check in shell commands was fooled by shell quoting (`cat .en''v`, `cat .e"n"v`, `cat .\env` all read `.env` but passed as allowed). Quotes and backslashes are now removed before the check. `.netrc`, `.pgpass` and `.htpasswd` are now credential-adjacent. Wildcards are still not expanded; the README says so.
 
 ## 0.1.1 - 2026-11-27
 

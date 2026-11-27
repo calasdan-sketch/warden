@@ -1,6 +1,6 @@
 {
   "name": "@decnutz/warden",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Supervise AI agent runs: gate tool calls against a policy and seal a signed receipt. Prebuilt binary, no Go needed. Linux and macOS.",
   "keywords": [
     "ai-agents",
@@ -38,9 +38,9 @@
     "node": ">=14"
   },
   "optionalDependencies": {
-    "@decnutz/warden-linux-x64": "0.1.1",
-    "@decnutz/warden-linux-arm64": "0.1.1",
-    "@decnutz/warden-darwin-x64": "0.1.1",
-    "@decnutz/warden-darwin-arm64": "0.1.1"
+    "@decnutz/warden-linux-x64": "0.1.2",
+    "@decnutz/warden-linux-arm64": "0.1.2",
+    "@decnutz/warden-darwin-x64": "0.1.2",
+    "@decnutz/warden-darwin-arm64": "0.1.2"
   }
 }

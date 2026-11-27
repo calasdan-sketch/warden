@@ -303,8 +303,19 @@ func credentialPathInCommand(cmd string) string {
 		if redact.IsCredentialAdjacentPath(tok) {
 			return tok
 		}
+		// The shell removes quotes and backslashes inside a word, so
+		// .en''v and .\env are .env. Check the unquoted spelling too.
+		if bare := unquoteShellWord(tok); bare != tok && redact.IsCredentialAdjacentPath(bare) {
+			return tok
+		}
 	}
 	return ""
+}
+
+// unquoteShellWord drops the quote and backslash characters a shell would
+// remove from inside a word. It is a spelling check, not a shell parser.
+func unquoteShellWord(tok string) string {
+	return strings.NewReplacer(`'`, "", `"`, "", `\`, "").Replace(tok)
 }
 
 // shellBinary extracts the invoked binary from a command line: the first

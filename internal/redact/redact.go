@@ -132,7 +132,7 @@ func credentialAdjacent(path string) bool {
 	patterns := []string{
 		"*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore",
 		".env*", "*.env", "id_rsa*", "id_ed25519*", "id_ecdsa*",
-		"*credentials*", ".npmrc", ".pypirc",
+		"*credentials*", ".npmrc", ".pypirc", ".netrc", ".pgpass", ".htpasswd",
 		"kubeconfig", "config.json",
 	}
 	for _, p := range patterns {

@@ -238,3 +238,19 @@ func TestCredentialAdjacentDenyMode(t *testing.T) {
 		t.Errorf("credential_adjacent=deny should deny, got %v", r.Decision)
 	}
 }
+
+func TestCredentialPathSurvivesShellQuoting(t *testing.T) {
+	p, _ := Default()
+	ev := NewEvaluator(p, nil)
+	for _, cmd := range []string{
+		`cat .en''v`, `cat .e"n"v`, `cat .\env`, `cat ~/.s''sh/id_rsa`, `cat .netrc`, `cat .pgpass`,
+	} {
+		r := ev.Evaluate(toolSpan("bash", cmd))
+		if r.Decision != RequireApproval {
+			t.Errorf("%q = %v, want require_approval (%s)", cmd, r.Decision, r.Reason)
+		}
+	}
+	if r := ev.Evaluate(toolSpan("bash", `cat "README.md"`)); r.Decision != Allow {
+		t.Errorf("quoted plain file = %v, want allow (%s)", r.Decision, r.Reason)
+	}
+}

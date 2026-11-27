@@ -1,5 +1,5 @@
 // Package join is warden's join layer: it consumes the structured output of
-// Dan's existing tools instead of re-emitting their data.
+// the sibling tools' instead of re-emitting their data.
 //
 // The cross-tool contract (what emitters guarantee):
 //  1. Stable IDs: run_id is assigned at run start and passed to every child/emitter.
