@@ -16,6 +16,7 @@
 // Objects - this is a deliberate, documented limitation, not an oversight.
 
 const { spawnSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const PLATFORM_PACKAGES = {
@@ -66,6 +67,13 @@ function main() {
   } catch (err) {
     process.stderr.write(`${err.message}\n`);
     process.exit(1);
+  }
+  // The platform package has no "bin" entry, so npm may leave the binary
+  // without its execute bit; set it rather than fail with EACCES.
+  try {
+    fs.accessSync(binPath, fs.constants.X_OK);
+  } catch (_) {
+    try { fs.chmodSync(binPath, 0o755); } catch (_) { /* spawn below reports it */ }
   }
   const result = spawnSync(binPath, process.argv.slice(2), {
     stdio: 'inherit',
