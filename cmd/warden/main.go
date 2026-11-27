@@ -195,6 +195,8 @@ Usage: warden [--dir DIR] [--policy FILE] <command> [flags]
   init                    Initialize the data dir (policy template + signing key)
   version                 Print version
 
+Start here:  warden init   then   warden wrap -- ls   then   warden verify
+
 Global flags: --dir DIR (default ~/.warden, or $WARDEN_DIR), --policy FILE
 `)
 }

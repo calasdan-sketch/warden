@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Docs: branded README with a real demo transcript, limits up front, READMEs for the npm packages, and a LICENSE file.
+- `warden --help` now ends with a one-line "Start here" hint.
+
 ## 0.1.1 - 2026-11-27
 
 - Fixed: the shell allowlist now checks every command in a chain (`a && b`, pipes, `;`), not only the first word. Command substitution (`$(...)`, backticks, `<(...)`) and unbalanced quotes are refused because they cannot be verified.

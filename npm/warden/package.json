@@ -1,7 +1,7 @@
 {
   "name": "@decnutz/warden",
   "version": "0.1.1",
-  "description": "Enterprise agent flight recorder: harness-agnostic runtime supervisor for AI agent fleets. Wraps any agent command, audits every tool call and span, gates against policy, seals signed receipts, and gives you a one-tap kill switch and a live fleet dashboard. No Go toolchain needed - this installs the right prebuilt binary for your platform.",
+  "description": "Supervise AI agent runs: gate tool calls against a policy and seal a signed receipt. Prebuilt binary, no Go needed. Linux and macOS.",
   "keywords": [
     "ai-agents",
     "agent-safety",
@@ -15,7 +15,7 @@
     "agent-fleet"
   ],
   "license": "MIT",
-  "author": "Calas Automations <calasdan-sketch@users.noreply.github.com>",
+  "author": "Calas Automations Inc. <calasdan-sketch@users.noreply.github.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/calasdan-sketch/warden.git"

@@ -1,15 +1,48 @@
-# warden (working name)
+<!-- Image URLs are absolute on purpose: GitHub resolves relative paths, npm does not. -->
+![warden: supervise an AI agent run and seal a signed receipt](https://raw.githubusercontent.com/calasdan-sketch/warden/main/docs/brand/warden-banner.png)
 
-**What did this agent do, with which credential, and why** — a harness-agnostic
-runtime supervisor for AI agents. One static binary: wrap any agent command,
-capture its behavior as spans, gate its tool calls against policy, seal a
-signed per-run receipt even when the run is killed, and watch the fleet from an
-embedded dashboard.
+**Wrap any AI agent command, check its tool calls against a policy, and get a signed receipt of what it did, even if you kill it.**
 
-This is v1. The security floor is immutable: **redaction before emission,
+```bash
+npx @decnutz/warden version      # Linux or macOS, no Go needed
+```
+
+Needs Node 14 or newer for the `npx` route (check with `node -v`), or Go to build from source. **Windows is not supported; use WSL2.**
+
+Real output from a throwaway data folder (Linux, WSL2):
+
+```
+$ warden init
+wrote /tmp/warden-demo/policy.yaml
+data dir:  /tmp/warden-demo
+signing key: 5cb01b128b9ba909
+policy: default (deny-by-default on shell, egress, credential files)
+$ warden wrap -- ls
+$ warden verify
+verified 1/1 receipts, chain intact
+$ warden gate --tool bash --args "rm -rf /"
+{"decision":"deny","reason":"shell command matches deny pattern \"rm\\\\s+-rf\\\\s+/(?:\\\\s|$)\"","version":"1"}
+(exit 3)
+$ warden gate --tool bash --args "cat .env"
+{"decision":"require_approval","reason":"command references credential-adjacent path \".env\": requires human approval","version":"1"}
+(exit 4)
+```
+
+- **Supervises any command.** `warden wrap -- <cmd>` runs it under policy, records what happened and seals a signed, hash-chained receipt, even on Ctrl-C or kill.
+- **Gates tool calls.** `warden gate` answers allow, deny or needs-approval for a hook such as Claude Code's PreToolUse. Exit 0, 3 or 4.
+- **One file, local.** One static binary, one SQLite file in `~/.warden`, an embedded dashboard on localhost. No cloud, no account.
+
+[![npm](https://img.shields.io/npm/v/@decnutz/warden)](https://www.npmjs.com/package/@decnutz/warden)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS-lightgrey)
+![Go](https://img.shields.io/badge/go-1.27-00ADD8)
+
+---
+
+warden is a working name. This is v1. The security floor is immutable: **redaction before emission,
 deny-by-default egress, hash-chained audit, never a god-key.**
 
-## Read this first (limits, up front)
+## Limits up front
 
 - **Platforms:** Linux and macOS (x64/arm64). **Windows is not supported** (kill uses POSIX process groups); use WSL2.
 - **Same-user trust:** warden and the agent run as the same OS user, so a hostile agent can read the signing key and rewrite history. `verify` detects tampering afterwards; it does not prevent it. Run the agent as a separate user or container, and keep a SIEM copy (`export`).
@@ -27,7 +60,7 @@ npm install -g @decnutz/warden       # or install once, then run: warden
 
 (Or build from source with Go: `go build -o warden ./cmd/warden`.)
 
-## 60-second demo
+## Quickstart (60 seconds)
 
 ```bash
 warden init                                      # creates ~/.warden (db, keys, policy)
